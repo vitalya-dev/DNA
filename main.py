@@ -1,4 +1,59 @@
 import moderngl_window as mglw
+import numpy as np
+
+def generate_dna_geometry():
+    # Списки для хранения координат (x, y, z) и цветов (r, g, b)
+    vertices = []
+    colors = []
+    
+    num_turns = 4          # Количество витков спирали
+    points_per_turn = 20   # Насколько "гладкой" будет спираль
+    radius = 1.0           # Ширина спирали
+    height_step = 0.2      # Шаг высоты между точками
+    
+    # Зададим цвета для наглядности (RGB от 0.0 до 1.0)
+    color_backbone1 = [0.2, 0.6, 1.0] # Голубая ветвь
+    color_backbone2 = [1.0, 0.2, 0.2] # Красная ветвь
+    color_rung = [0.8, 0.8, 0.8]      # Серые перемычки
+    
+    total_points = num_turns * points_per_turn
+    
+    # Проходим циклом по всем точкам и строим отрезки (линии)
+    for i in range(total_points - 1):
+        # Вычисляем текущий и следующий угол для построения линии
+        t1 = i * (2 * np.pi / points_per_turn)
+        t2 = (i + 1) * (2 * np.pi / points_per_turn)
+        
+        # Вычисляем высоту. Вычитаем половину, чтобы модель была по центру экрана
+        y1 = i * height_step - (total_points * height_step / 2)
+        y2 = (i + 1) * height_step - (total_points * height_step / 2)
+        
+        # --- Строим первую ветвь ---
+        # Точка начала отрезка
+        vertices.extend([radius * np.cos(t1), y1, radius * np.sin(t1)])
+        colors.extend(color_backbone1)
+        # Точка конца отрезка
+        vertices.extend([radius * np.cos(t2), y2, radius * np.sin(t2)])
+        colors.extend(color_backbone1)
+        
+        # --- Строим вторую ветвь (сдвиг на 180 градусов, то есть + np.pi) ---
+        vertices.extend([radius * np.cos(t1 + np.pi), y1, radius * np.sin(t1 + np.pi)])
+        colors.extend(color_backbone2)
+        vertices.extend([radius * np.cos(t2 + np.pi), y2, radius * np.sin(t2 + np.pi)])
+        colors.extend(color_backbone2)
+        
+        # --- Строим перемычки ---
+        # Делаем "ступеньки" не на каждом шаге, а, например, на каждом втором
+        if i % 2 == 0:
+            # Точка на первой ветви
+            vertices.extend([radius * np.cos(t1), y1, radius * np.sin(t1)])
+            colors.extend(color_rung)
+            # Соединяем с точкой на второй ветви
+            vertices.extend([radius * np.cos(t1 + np.pi), y1, radius * np.sin(t1 + np.pi)])
+            colors.extend(color_rung)
+            
+    # ModernGL требует тип данных 32-битный float ('f4')
+    return np.array(vertices, dtype='f4'), np.array(colors, dtype='f4')
 
 class DNAViewer(mglw.WindowConfig):
     # Указываем версию OpenGL (3.3 - стандартная и надежная версия)
