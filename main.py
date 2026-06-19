@@ -1,5 +1,6 @@
 import moderngl_window as mglw
 import numpy as np
+from pyrr import Matrix44
 
 def generate_dna_geometry():
     # Списки для хранения координат (x, y, z) и цветов (r, g, b)
@@ -90,9 +91,34 @@ class DNAViewer(mglw.WindowConfig):
         )
 
     def on_render(self, time, frame_time):
-        # Очищаем экран темно-серым цветом (цвета в формате RGB от 0.0 до 1.0)
+        # Очищаем экран
         self.ctx.clear(0.1, 0.1, 0.1)
-        # Здесь позже будет команда отрисовки ДНК
+        
+        # Включаем тест глубины, чтобы линии, которые ближе к нам, перекрывали те, что дальше
+        self.ctx.enable(self.ctx.DEPTH_TEST)
+        
+        # 1. Матрица проекции (Perspective)
+        aspect_ratio = self.window_size[0] / self.window_size[1]
+        # Используем встроенную функцию pyrr для создания матрицы перспективы
+        # Параметры: угол обзора (60), соотношение сторон, ближняя плоскость (0.1), дальняя (100.0)
+        proj = Matrix44.perspective_projection(60.0, aspect_ratio, 0.1, 100.0)
+        
+        # 2. Матрица положения и вращения (ModelView)
+        # Вращаем модель вокруг оси Y в зависимости от времени
+        rotation = Matrix44.from_y_rotation(time)
+        # Отдаляем модель от камеры на 5 единиц по оси Z
+        translation = Matrix44.from_translation([0.0, 0.0, -5.0])
+        
+        # Умножаем матрицы. Порядок важен: сначала применяем вращение, затем перемещение
+        modelview = rotation * translation
+        
+        # Передаем матрицы в наши переменные в вершинном шейдере.
+        # Метод astype('f4') нужен, чтобы точно передать 32-битные числа, которые ждет видеокарта
+        self.program['m_proj'].write(proj.astype('f4').tobytes())
+        self.program['m_modelview'].write(modelview.astype('f4').tobytes())
+        
+        # 3. Команда отрисовки! mode=1 означает отрисовку в виде линий (GL_LINES)
+        self.vao.render(mode=1)
 
 if __name__ == '__main__':
     mglw.run_window_config(DNAViewer)
