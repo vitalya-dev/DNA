@@ -63,7 +63,31 @@ class DNAViewer(mglw.WindowConfig):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        # Здесь позже мы будем создавать наши 3D объекты и шейдеры
+        
+        # 1. Загружаем нашу шейдерную программу из файлов
+        self.program = self.load_program(
+            vertex_shader='shader.vert',
+            fragment_shader='shader.frag'
+        )
+        
+        # 2. Получаем координаты и цвета из нашей математической функции
+        vertices, colors = generate_dna_geometry()
+        
+        # 3. Создаем VBO (загружаем данные в память видеокарты)
+        # Метод tobytes() переводит массивы numpy в понятный видеокарте формат байтов
+        self.vbo_vertices = self.ctx.buffer(vertices.tobytes())
+        self.vbo_colors = self.ctx.buffer(colors.tobytes())
+        
+        # 4. Создаем VAO (связываем буферы с переменными в шейдерах)
+        self.vao = self.ctx.vertex_array(
+            self.program,
+            [
+                # '3f' означает, что на одну точку берется 3 числа типа float (x, y, z)
+                (self.vbo_vertices, '3f', 'in_position'),
+                # То же самое для цвета (r, g, b)
+                (self.vbo_colors, '3f', 'in_color')
+            ]
+        )
 
     def on_render(self, time, frame_time):
         # Очищаем экран темно-серым цветом (цвета в формате RGB от 0.0 до 1.0)
