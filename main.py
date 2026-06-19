@@ -1,6 +1,7 @@
 import moderngl_window as mglw
 import numpy as np
 from pyrr import Matrix44
+import os
 
 def generate_dna_geometry():
     # Списки для хранения координат (x, y, z) и цветов (r, g, b)
@@ -65,10 +66,15 @@ class DNAViewer(mglw.WindowConfig):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         
-        # 1. Загружаем нашу шейдерную программу из файлов
+        # Определяем путь к папке, где находится текущий скрипт
+        base_path = os.path.dirname(__file__)
+        vert_path = os.path.join(base_path, 'shader.vert')
+        frag_path = os.path.join(base_path, 'shader.frag')
+        
+        # 1. Загружаем нашу шейдерную программу из файлов по полным путям
         self.program = self.load_program(
-            vertex_shader='shader.vert',
-            fragment_shader='shader.frag'
+            vertex_shader=vert_path,
+            fragment_shader=frag_path
         )
         
         # 2. Получаем координаты и цвета из нашей математической функции
