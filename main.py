@@ -25,6 +25,7 @@ def generate_dna_geometry() -> tuple[FloatArray, FloatArray]:
     color_backbone1 = [0.95, 0.45, 0.25] # Оранжевая ветвь
     color_backbone2 = [0.65, 0.50, 0.75] # Фиолетовая ветвь
     color_rung = [0.95, 0.85, 0.30]      # Желтые перемычки
+    color_leaf = [0.15, 0.50, 0.40]      # Темно-зеленые листья
     
     total_points = num_turns * points_per_turn
     
@@ -61,6 +62,41 @@ def generate_dna_geometry() -> tuple[FloatArray, FloatArray]:
             # Соединяем с точкой на второй ветви
             vertices.extend([float(radius * np.cos(t1 + np.pi)), y1, float(radius * np.sin(t1 + np.pi))])
             colors.extend(color_rung)
+
+        # --- Строим листья (зеленые веточки) ---
+        # Пусть листья растут на каждом 3-м шаге, чтобы модель не была слишком заросшей
+        if i % 3 == 0:
+            leaf_length = 0.8
+            
+            # Лист от первой ветви
+            vertices.extend([float(radius * np.cos(t1)), y1, float(radius * np.sin(t1))])
+            colors.extend(color_leaf)
+            
+            # Вычисляем конец листа: он направлен наружу от центра и немного вверх
+            # Добавим немного случайности (random.uniform) для естественности
+            angle_offset1 = float(np.random.uniform(-0.5, 0.5))
+            y_offset1 = float(np.random.uniform(0.2, 0.8))
+            
+            leaf_x1 = float((radius + leaf_length) * np.cos(t1 + angle_offset1))
+            leaf_y1 = y1 + y_offset1
+            leaf_z1 = float((radius + leaf_length) * np.sin(t1 + angle_offset1))
+            
+            vertices.extend([leaf_x1, leaf_y1, leaf_z1])
+            colors.extend(color_leaf)
+            
+            # Лист от второй ветви (со сдвигом на np.pi)
+            vertices.extend([float(radius * np.cos(t1 + np.pi)), y1, float(radius * np.sin(t1 + np.pi))])
+            colors.extend(color_leaf)
+            
+            angle_offset2 = float(np.random.uniform(-0.5, 0.5))
+            y_offset2 = float(np.random.uniform(0.2, 0.8))
+            
+            leaf_x2 = float((radius + leaf_length) * np.cos(t1 + np.pi + angle_offset2))
+            leaf_y2 = y1 + y_offset2
+            leaf_z2 = float((radius + leaf_length) * np.sin(t1 + np.pi + angle_offset2))
+            
+            vertices.extend([leaf_x2, leaf_y2, leaf_z2])
+            colors.extend(color_leaf)
             
     # ModernGL требует тип данных 32-битный float ('f4')
     return np.array(vertices, dtype='f4'), np.array(colors, dtype='f4')
