@@ -21,10 +21,10 @@ def generate_dna_geometry() -> tuple[FloatArray, FloatArray]:
     radius = 1.0           # Ширина спирали
     height_step = 0.2      # Шаг высоты между точками
     
-    # Зададим цвета для наглядности (RGB от 0.0 до 1.0)
-    color_backbone1 = [0.2, 0.6, 1.0] # Голубая ветвь
-    color_backbone2 = [1.0, 0.2, 0.2] # Красная ветвь
-    color_rung = [0.8, 0.8, 0.8]      # Серые перемычки
+    # Зададим цвета по референсу (RGB от 0.0 до 1.0)
+    color_backbone1 = [0.95, 0.45, 0.25] # Оранжевая ветвь
+    color_backbone2 = [0.65, 0.50, 0.75] # Фиолетовая ветвь
+    color_rung = [0.95, 0.85, 0.30]      # Желтые перемычки
     
     total_points = num_turns * points_per_turn
     
