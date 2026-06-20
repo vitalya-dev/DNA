@@ -1,12 +1,20 @@
-import moderngl_window as mglw
-import numpy as np
-from pyrr import Matrix44
-import os
+from pathlib import Path
+from typing import Any, cast
 
-def generate_dna_geometry():
+import numpy as np
+import moderngl_window as mglw
+from pyrr import Matrix44
+
+from numpy.typing import NDArray
+
+
+FloatArray = NDArray[np.float32]
+
+
+def generate_dna_geometry() -> tuple[FloatArray, FloatArray]:
     # Списки для хранения координат (x, y, z) и цветов (r, g, b)
-    vertices = []
-    colors = []
+    vertices: list[float] = []
+    colors: list[float] = []
     
     num_turns = 4          # Количество витков спирали
     points_per_turn = 20   # Насколько "гладкой" будет спираль
@@ -32,26 +40,26 @@ def generate_dna_geometry():
         
         # --- Строим первую ветвь ---
         # Точка начала отрезка
-        vertices.extend([radius * np.cos(t1), y1, radius * np.sin(t1)])
+        vertices.extend([float(radius * np.cos(t1)), y1, float(radius * np.sin(t1))])
         colors.extend(color_backbone1)
         # Точка конца отрезка
-        vertices.extend([radius * np.cos(t2), y2, radius * np.sin(t2)])
+        vertices.extend([float(radius * np.cos(t2)), y2, float(radius * np.sin(t2))])
         colors.extend(color_backbone1)
         
         # --- Строим вторую ветвь (сдвиг на 180 градусов, то есть + np.pi) ---
-        vertices.extend([radius * np.cos(t1 + np.pi), y1, radius * np.sin(t1 + np.pi)])
+        vertices.extend([float(radius * np.cos(t1 + np.pi)), y1, float(radius * np.sin(t1 + np.pi))])
         colors.extend(color_backbone2)
-        vertices.extend([radius * np.cos(t2 + np.pi), y2, radius * np.sin(t2 + np.pi)])
+        vertices.extend([float(radius * np.cos(t2 + np.pi)), y2, float(radius * np.sin(t2 + np.pi))])
         colors.extend(color_backbone2)
         
         # --- Строим перемычки ---
         # Делаем "ступеньки" не на каждом шаге, а, например, на каждом втором
         if i % 2 == 0:
             # Точка на первой ветви
-            vertices.extend([radius * np.cos(t1), y1, radius * np.sin(t1)])
+            vertices.extend([float(radius * np.cos(t1)), y1, float(radius * np.sin(t1))])
             colors.extend(color_rung)
             # Соединяем с точкой на второй ветви
-            vertices.extend([radius * np.cos(t1 + np.pi), y1, radius * np.sin(t1 + np.pi)])
+            vertices.extend([float(radius * np.cos(t1 + np.pi)), y1, float(radius * np.sin(t1 + np.pi))])
             colors.extend(color_rung)
             
     # ModernGL требует тип данных 32-битный float ('f4')
@@ -63,18 +71,18 @@ class DNAViewer(mglw.WindowConfig):
     title = "3D Модель ДНК"
     window_size = (800, 600)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         
         # Определяем путь к папке, где находится текущий скрипт
-        base_path = os.path.dirname(__file__)
-        vert_path = os.path.join(base_path, 'shader.vert')
-        frag_path = os.path.join(base_path, 'shader.frag')
+        base_path = Path(__file__).resolve().parent
+        vert_path = base_path / 'shader.vert'
+        frag_path = base_path / 'shader.frag'
         
         # 1. Загружаем нашу шейдерную программу из файлов по полным путям
         self.program = self.load_program(
-            vertex_shader=vert_path,
-            fragment_shader=frag_path
+            vertex_shader=str(vert_path),
+            fragment_shader=str(frag_path)
         )
         
         # 2. Получаем координаты и цвета из нашей математической функции
@@ -96,7 +104,7 @@ class DNAViewer(mglw.WindowConfig):
             ]
         )
 
-    def on_render(self, time, frame_time):
+    def on_render(self, time: float, frame_time: float) -> None:
         # Очищаем экран
         self.ctx.clear(0.1, 0.1, 0.1)
         
@@ -116,12 +124,12 @@ class DNAViewer(mglw.WindowConfig):
         translation = Matrix44.from_translation([0.0, 0.0, -5.0])
         
         # Умножаем матрицы. Порядок важен: сначала применяем вращение, затем перемещение
-        modelview = rotation * translation
+        modelview = translation * rotation
         
         # Передаем матрицы в наши переменные в вершинном шейдере.
         # Метод astype('f4') нужен, чтобы точно передать 32-битные числа, которые ждет видеокарта
-        self.program['m_proj'].write(proj.astype('f4').tobytes())
-        self.program['m_modelview'].write(modelview.astype('f4').tobytes())
+        cast(Any, self.program['m_proj']).write(proj.astype('f4').tobytes())
+        cast(Any, self.program['m_modelview']).write(modelview.astype('f4').tobytes())
         
         # 3. Команда отрисовки! mode=1 означает отрисовку в виде линий (GL_LINES)
         self.vao.render(mode=1)
