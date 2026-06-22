@@ -17,9 +17,10 @@ def generate_dna_geometry() -> tuple[FloatArray, FloatArray]:
     colors: list[float] = []
     
     num_turns = 4          # Количество витков спирали
-    points_per_turn = 20   # Насколько "гладкой" будет спираль
-    radius = 1.0           # Ширина спирали
-    height_step = 0.2      # Шаг высоты между точками
+    points_per_turn = 60   # Увеличили в 3 раза для идеальной гладкости
+    radius = 1.0           # Радиус основных ветвей
+    rung_radius = 0.86     # Укороченный радиус для перемычек, чтобы они прятались внутри ветвей
+    height_step = 0.066    # Уменьшили шаг пропорционально количеству точек (было 0.2)
     
     # Зададим цвета по референсу (RGB от 0.0 до 1.0)
     color_backbone1 = [0.95, 0.45, 0.25] # Оранжевая ветвь
@@ -38,14 +39,14 @@ def generate_dna_geometry() -> tuple[FloatArray, FloatArray]:
         y1 = i * height_step - (total_points * height_step / 2)
         y2 = (i + 1) * height_step - (total_points * height_step / 2)
         
-        # --- Строим перемычки (теперь они генерируются ПЕРЕД ветвями) ---
-        # Делаем "ступеньки" не на каждом шаге, а, например, на каждом втором
-        if i % 2 == 0:
-            # Точка на первой ветви
-            vertices.extend([float(radius * np.cos(t1)), y1, float(radius * np.sin(t1))])
+        # --- Строим перемычки ---
+        # Раньше было на каждом 2-м шаге из 20. Теперь точек в 3 раза больше, значит делаем на каждом 6-м шаге
+        if i % 6 == 0:
+            # Точка на первой ветви (используем укороченный rung_radius)
+            vertices.extend([float(rung_radius * np.cos(t1)), y1, float(rung_radius * np.sin(t1))])
             colors.extend(color_rung)
             # Соединяем с точкой на второй ветви
-            vertices.extend([float(radius * np.cos(t1 + np.pi)), y1, float(radius * np.sin(t1 + np.pi))])
+            vertices.extend([float(rung_radius * np.cos(t1 + np.pi)), y1, float(rung_radius * np.sin(t1 + np.pi))])
             colors.extend(color_rung)
             
         # --- Строим первую ветвь ---
