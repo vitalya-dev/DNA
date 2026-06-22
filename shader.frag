@@ -7,14 +7,32 @@ in vec2 v_uv;
 // Итоговый цвет пикселя
 out vec4 fragColor;
 
-void main() {
-    // f_uv.y (или просто v_uv.y) идет от -1.0 до 1.0 поперек каждой ленты.
-    // Берем модуль: теперь 0.0 — это центр ленты, а 1.0 — верхний и нижний края.
-    float dist = abs(v_uv.y);
+// 1. Функция генерации случайных чисел на основе позиции пикселя
+float rand(vec2 co) {
+    return fract(sin(dot(co.xy, vec2(12.9898, 78.233))) * 43758.5453);
+}
 
-    vec3 outline_color = vec3(0.0, 0.0, 0.0);
+// 2. Функция создания текстурного шума (карандашная зернистость)
+float pencil_noise(vec2 p) {
+    vec2 ip = floor(p);
+    vec2 fp = fract(p);
     
-    // Толщина обводки: все, что дальше 0.75 от центра, станет черным контуром
+    // Плавное сглаживание штрихов (интерполяция)
+    vec2 u = fp * fp * (3.0 - 2.0 * fp);
+    
+    // Смешиваем случайные точки вокруг пикселя
+    float a = rand(ip);
+    float b = rand(ip + vec2(1.0, 0.0));
+    float c = rand(ip + vec2(0.0, 1.0));
+    float d = rand(ip + vec2(1.0, 1.0));
+    
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+void main() {
+    // Временная стандартная логика, пока мы не смешали шум с цветом
+    float dist = abs(v_uv.y);
+    vec3 outline_color = vec3(0.0, 0.0, 0.0);
     float outline_thickness = 0.75;
 
     if (dist > outline_thickness) {
