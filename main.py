@@ -135,6 +135,9 @@ class DNAViewer(mglw.WindowConfig):
     gl_version = (3, 3)
     title = "3D Модель ДНК"
     window_size = (800, 600)
+    
+    # Включаем сглаживание (MSAA 4x) для красивых и ровных краев
+    samples = 4
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
@@ -170,8 +173,8 @@ class DNAViewer(mglw.WindowConfig):
         )
 
     def on_render(self, time: float, frame_time: float) -> None:
-        # Очищаем экран
-        self.ctx.clear(0.1, 0.1, 0.1)
+        # Очищаем экран мягким светлым цветом, чтобы мультяшные линии выглядели сочнее
+        self.ctx.clear(0.9, 0.9, 0.85)
         
         # Включаем тест глубины, чтобы линии, которые ближе к нам, перекрывали те, что дальше
         self.ctx.enable(self.ctx.DEPTH_TEST)
@@ -179,7 +182,6 @@ class DNAViewer(mglw.WindowConfig):
         # 1. Матрица проекции (Perspective)
         aspect_ratio = self.window_size[0] / self.window_size[1]
         # Используем встроенную функцию pyrr для создания матрицы перспективы
-        # Параметры: угол обзора (60), соотношение сторон, ближняя плоскость (0.1), дальняя (100.0)
         proj = Matrix44.perspective_projection(60.0, aspect_ratio, 0.1, 100.0)
         
         # 2. Матрица положения и вращения (ModelView)
@@ -192,7 +194,6 @@ class DNAViewer(mglw.WindowConfig):
         modelview = translation * rotation
         
         # Передаем матрицы в наши переменные в вершинном шейдере.
-        # Метод astype('f4') нужен, чтобы точно передать 32-битные числа, которые ждет видеокарта
         cast(Any, self.program['m_proj']).write(proj.astype('f4').tobytes())
         cast(Any, self.program['m_modelview']).write(modelview.astype('f4').tobytes())
         
