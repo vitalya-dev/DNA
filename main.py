@@ -94,29 +94,30 @@ class DNAViewer(mglw.WindowConfig):
         # Определяем путь к папке, где находится текущий скрипт
         base_path = Path(__file__).resolve().parent
         vert_path = base_path / 'shader.vert'
-        geom_path = base_path / 'shader.geom'  # Путь к нашему новому шейдеру
         frag_path = base_path / 'shader.frag'
         
-        # 1. Загружаем шейдерную программу со всеми тремя файлами
+        # 1. Загружаем шейдерную программу (теперь СТРОГО БЕЗ геометрического шейдера)
         self.program = self.load_program(
             vertex_shader=str(vert_path),
-            geometry_shader=str(geom_path),  # Передаем геометрический шейдер!
             fragment_shader=str(frag_path)
         )
         
-        # 2. Получаем координаты и цвета из нашей математической функции
-        vertices, colors = generate_dna_geometry()
+        # 2. Получаем координаты, цвета и UV из нашей новой функции
+        vertices, colors, uvs = generate_dna_geometry()
         
         # 3. Создаем VBO (загружаем данные в память видеокарты)
         self.vbo_vertices = self.ctx.buffer(vertices.tobytes())
         self.vbo_colors = self.ctx.buffer(colors.tobytes())
+        self.vbo_uvs = self.ctx.buffer(uvs.tobytes()) # Новый буфер для обводки
         
         # 4. Создаем VAO (связываем буферы с переменными в шейдерах)
         self.vao = self.ctx.vertex_array(
             self.program,
             [
                 (self.vbo_vertices, '3f', 'in_position'),
-                (self.vbo_colors, '3f', 'in_color')
+                (self.vbo_colors, '3f', 'in_color'),
+                # Передаем UV-координаты. '2f' означает 2 числа типа float (u, v)
+                (self.vbo_uvs, '2f', 'in_uv')
             ]
         )
 
@@ -141,9 +142,8 @@ class DNAViewer(mglw.WindowConfig):
         cast(Any, self.program['m_modelview']).write(modelview.astype('f4').tobytes())
         
         # 3. Команда отрисовки
-        # Мы по-прежнему рисуем линии (mode=1), но теперь видеокарта
-        # пропустит их через shader.geom и превратит в толстые полоски!
-        self.vao.render(mode=1)
+        # Больше не передаем mode=1 (линии). Теперь по умолчанию рисуются сплошные треугольники!
+        self.vao.render()
 
 if __name__ == '__main__':
     mglw.run_window_config(DNAViewer)
