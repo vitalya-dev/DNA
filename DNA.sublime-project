@@ -1,0 +1,21 @@
+{
+    "folders": [
+        {
+            "path": ".",
+            "folder_exclude_patterns": [
+                "venv",
+                ".venv",
+                "env",
+                "__pycache__",
+                ".git"
+            ],
+            "file_exclude_patterns": [
+                "*.pyc"
+            ]
+        }
+    ],
+    "settings": {
+        "tab_size": 4,
+        "translate_tabs_to_spaces": true
+    }
+}
