@@ -20,10 +20,10 @@ def generate_dna_geometry() -> tuple[FloatArray, FloatArray, FloatArray]:
     num_turns = 4
     points_per_turn = 60
     radius = 1.0
-    rung_radius = 0.85
+    rung_radius = 1.0
     height_step = 0.066
     
-    thickness = 0.12       # Толщина нашей новой сплошной "ленты"
+    thickness = 0.24       # Толщина нашей новой сплошной "ленты"
     half_t = thickness / 2.0
     
     color_backbone1 = [0.95, 0.45, 0.25]
