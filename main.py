@@ -11,60 +11,73 @@ from numpy.typing import NDArray
 FloatArray = NDArray[np.float32]
 
 
-def generate_dna_geometry() -> tuple[FloatArray, FloatArray]:
-    # Списки для хранения координат (x, y, z) и цветов (r, g, b)
+def generate_dna_geometry() -> tuple[FloatArray, FloatArray, FloatArray]:
+    # Списки для хранения координат, цветов и UV-координат (для обводки)
     vertices: list[float] = []
     colors: list[float] = []
+    uvs: list[float] = []
     
-    num_turns = 4          # Количество витков спирали
-    points_per_turn = 60   # Увеличили в 3 раза для идеальной гладкости
-    radius = 1.0           # Радиус основных ветвей
-    rung_radius = 0.86     # Укороченный радиус для перемычек, чтобы они прятались внутри ветвей
-    height_step = 0.066    # Уменьшили шаг пропорционально количеству точек (было 0.2)
+    num_turns = 4
+    points_per_turn = 60
+    radius = 1.0
+    rung_radius = 0.85
+    height_step = 0.066
     
-    # Зададим цвета по референсу (RGB от 0.0 до 1.0)
-    color_backbone1 = [0.95, 0.45, 0.25] # Оранжевая ветвь
-    color_backbone2 = [0.65, 0.50, 0.75] # Фиолетовая ветвь
-    color_rung = [0.95, 0.85, 0.30]      # Желтые перемычки
+    thickness = 0.12       # Толщина нашей новой сплошной "ленты"
+    half_t = thickness / 2.0
     
+    color_backbone1 = [0.95, 0.45, 0.25]
+    color_backbone2 = [0.65, 0.50, 0.75]
+    color_rung = [0.95, 0.85, 0.30]
+    
+    # Вспомогательная функция, которая строит прямоугольник (2 треугольника) между двумя точками
+    def add_quad(p1_top: list[float], p1_bot: list[float], p2_top: list[float], p2_bot: list[float], col: list[float]) -> None:
+        # Треугольник 1
+        vertices.extend(p1_top); colors.extend(col); uvs.extend([0.0, 1.0])
+        vertices.extend(p1_bot); colors.extend(col); uvs.extend([0.0, -1.0])
+        vertices.extend(p2_top); colors.extend(col); uvs.extend([1.0, 1.0])
+        # Треугольник 2
+        vertices.extend(p1_bot); colors.extend(col); uvs.extend([0.0, -1.0])
+        vertices.extend(p2_bot); colors.extend(col); uvs.extend([1.0, -1.0])
+        vertices.extend(p2_top); colors.extend(col); uvs.extend([1.0, 1.0])
+
     total_points = num_turns * points_per_turn
     
-    # Проходим циклом по всем точкам и строим отрезки (линии)
+    # Проходим циклом по всем точкам
     for i in range(total_points - 1):
-        # Вычисляем текущий и следующий угол для построения линии
         t1 = i * (2 * np.pi / points_per_turn)
         t2 = (i + 1) * (2 * np.pi / points_per_turn)
         
-        # Вычисляем высоту. Вычитаем половину, чтобы модель была по центру экрана
         y1 = i * height_step - (total_points * height_step / 2)
         y2 = (i + 1) * height_step - (total_points * height_step / 2)
         
-        # --- Строим перемычки ---
-        # Раньше было на каждом 2-м шаге из 20. Теперь точек в 3 раза больше, значит делаем на каждом 6-м шаге
+        # --- Строим перемычки (на каждом 6-м шаге) ---
         if i % 6 == 0:
-            # Точка на первой ветви (используем укороченный rung_radius)
-            vertices.extend([float(rung_radius * np.cos(t1)), y1, float(rung_radius * np.sin(t1))])
-            colors.extend(color_rung)
-            # Соединяем с точкой на второй ветви
-            vertices.extend([float(rung_radius * np.cos(t1 + np.pi)), y1, float(rung_radius * np.sin(t1 + np.pi))])
-            colors.extend(color_rung)
+            pt_start_t = [float(rung_radius * np.cos(t1)), float(y1 + half_t), float(rung_radius * np.sin(t1))]
+            pt_start_b = [float(rung_radius * np.cos(t1)), float(y1 - half_t), float(rung_radius * np.sin(t1))]
+            
+            pt_end_t = [float(rung_radius * np.cos(t1 + np.pi)), float(y1 + half_t), float(rung_radius * np.sin(t1 + np.pi))]
+            pt_end_b = [float(rung_radius * np.cos(t1 + np.pi)), float(y1 - half_t), float(rung_radius * np.sin(t1 + np.pi))]
+            
+            add_quad(pt_start_t, pt_start_b, pt_end_t, pt_end_b, color_rung)
             
         # --- Строим первую ветвь ---
-        # Точка начала отрезка
-        vertices.extend([float(radius * np.cos(t1)), y1, float(radius * np.sin(t1))])
-        colors.extend(color_backbone1)
-        # Точка конца отрезка
-        vertices.extend([float(radius * np.cos(t2)), y2, float(radius * np.sin(t2))])
-        colors.extend(color_backbone1)
+        p1_t = [float(radius * np.cos(t1)), float(y1 + half_t), float(radius * np.sin(t1))]
+        p1_b = [float(radius * np.cos(t1)), float(y1 - half_t), float(radius * np.sin(t1))]
+        p2_t = [float(radius * np.cos(t2)), float(y2 + half_t), float(radius * np.sin(t2))]
+        p2_b = [float(radius * np.cos(t2)), float(y2 - half_t), float(radius * np.sin(t2))]
+        
+        add_quad(p1_t, p1_b, p2_t, p2_b, color_backbone1)
         
         # --- Строим вторую ветвь (сдвиг на 180 градусов, то есть + np.pi) ---
-        vertices.extend([float(radius * np.cos(t1 + np.pi)), y1, float(radius * np.sin(t1 + np.pi))])
-        colors.extend(color_backbone2)
-        vertices.extend([float(radius * np.cos(t2 + np.pi)), y2, float(radius * np.sin(t2 + np.pi))])
-        colors.extend(color_backbone2)
+        p1_t_2 = [float(radius * np.cos(t1 + np.pi)), float(y1 + half_t), float(radius * np.sin(t1 + np.pi))]
+        p1_b_2 = [float(radius * np.cos(t1 + np.pi)), float(y1 - half_t), float(radius * np.sin(t1 + np.pi))]
+        p2_t_2 = [float(radius * np.cos(t2 + np.pi)), float(y2 + half_t), float(radius * np.sin(t2 + np.pi))]
+        p2_b_2 = [float(radius * np.cos(t2 + np.pi)), float(y2 - half_t), float(radius * np.sin(t2 + np.pi))]
         
-    # ModernGL требует тип данных 32-битный float ('f4')
-    return np.array(vertices, dtype='f4'), np.array(colors, dtype='f4')
+        add_quad(p1_t_2, p1_b_2, p2_t_2, p2_b_2, color_backbone2)
+        
+    return np.array(vertices, dtype='f4'), np.array(colors, dtype='f4'), np.array(uvs, dtype='f4')
 
 class DNAViewer(mglw.WindowConfig):
     # Указываем версию OpenGL (3.3 - стандартная и надежная версия)
