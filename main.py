@@ -95,28 +95,34 @@ class DNAViewer(mglw.WindowConfig):
         base_path = Path(__file__).resolve().parent
         vert_path = base_path / 'shader.vert'
         frag_path = base_path / 'shader.frag'
+        texture_path = base_path / 'pencil.png'
         
-        # 1. Загружаем шейдерную программу (теперь СТРОГО БЕЗ геометрического шейдера)
+        # 1. Загружаем шейдерную программу
         self.program = self.load_program(
             vertex_shader=str(vert_path),
             fragment_shader=str(frag_path)
         )
         
-        # 2. Получаем координаты, цвета и UV из нашей новой функции
+        # 2. Загружаем нашу карандашную текстуру штриховки
+        self.texture = self.load_texture_2d(str(texture_path))
+        # Настраиваем текстуру на бесконечный повтор во все стороны
+        self.texture.repeat_x = True
+        self.texture.repeat_y = True
+        
+        # 3. Получаем координаты, цвета и UV из нашей геометрической функции
         vertices, colors, uvs = generate_dna_geometry()
         
-        # 3. Создаем VBO (загружаем данные в память видеокарты)
+        # 4. Создаем VBO (загружаем данные в память видеокарты)
         self.vbo_vertices = self.ctx.buffer(vertices.tobytes())
         self.vbo_colors = self.ctx.buffer(colors.tobytes())
-        self.vbo_uvs = self.ctx.buffer(uvs.tobytes()) # Новый буфер для обводки
+        self.vbo_uvs = self.ctx.buffer(uvs.tobytes())
         
-        # 4. Создаем VAO (связываем буферы с переменными в шейдерах)
+        # 5. Создаем VAO (связываем буферы с переменными в шейдерах)
         self.vao = self.ctx.vertex_array(
             self.program,
             [
                 (self.vbo_vertices, '3f', 'in_position'),
                 (self.vbo_colors, '3f', 'in_color'),
-                # Передаем UV-координаты. '2f' означает 2 числа типа float (u, v)
                 (self.vbo_uvs, '2f', 'in_uv')
             ]
         )
@@ -141,8 +147,10 @@ class DNAViewer(mglw.WindowConfig):
         cast(Any, self.program['m_proj']).write(proj.astype('f4').tobytes())
         cast(Any, self.program['m_modelview']).write(modelview.astype('f4').tobytes())
         
+        # Активируем текстуру в нулевом слоте перед отрисовкой
+        self.texture.use(location=0)
+        
         # 3. Команда отрисовки
-        # Больше не передаем mode=1 (линии). Теперь по умолчанию рисуются сплошные треугольники!
         self.vao.render()
 
 if __name__ == '__main__':
