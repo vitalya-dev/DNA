@@ -1,13 +1,11 @@
 #version 330
 
-// Получаем данные из вершинного шейдера
 in vec3 v_color;
 in vec2 v_uv;
+in vec3 v_obj_pos;
 
-// Итоговый цвет пикселя
 out vec4 fragColor;
 
-// Наша загруженная текстура из Python (слот 0)
 uniform sampler2D pencil_texture;
 
 void main() {
@@ -15,21 +13,29 @@ void main() {
     vec3 outline_color = vec3(0.0, 0.0, 0.0);
     float outline_thickness = 0.75;
 
-    // Если мы на краю — рисуем четкую черную обводку
     if (dist > outline_thickness) {
         fragColor = vec4(outline_color, 1.0);
     } else {
-        // 1. Привязываем текстуру к экрану через gl_FragCoord.
-        // Делим на 512.0, чтобы штрихи не были слишком мелкими.
-        vec2 screen_uv = gl_FragCoord.xy / 512.0;
+        // 1. Координаты штриховки привязаны к модели
+        vec2 model_uv = v_obj_pos.xy * 8.0;
         
-        // 2. Читаем цвет из твоей текстуры штриховки (она черно-белая)
-        vec3 stroke = texture(pencil_texture, screen_uv).rgb;
+        // 2. Читаем текстуру (берем один канал, например R, так как она черно-белая)
+        // Значение будет около 0.0 на линиях штриховки и 1.0 на белом фоне
+        float stroke_intensity = texture(pencil_texture, model_uv).r;
         
-        // 3. Твоя текстура имеет белый фон и черные линии.
-        // Чтобы наложить только линии, мы просто умножаем цвет ДНК на текстуру!
-        // Чем темнее линия штриха, тем сильнее она затемнит цвет под ней.
-        vec3 final_color = v_color * stroke;
+        // 3. Создаем цвет самого карандаша для штрихов.
+        // Чтобы он смотрелся органично, сделаем его темнее и насыщеннее, 
+        // умножив базовый цвет ДНК на 0.4.
+        vec3 pencil_color = v_color * 0.6;
+        
+        // Если хочешь, чтобы ВСЕ штрихи были, например, строго синими или бордовыми, 
+        // можно захардкодить любой цвет вместо умножения:
+        // vec3 pencil_color = vec3(0.4, 0.1, 0.2); 
+
+        // 4. Магия смешивания:
+        // Если stroke_intensity = 1.0 (белый фон текстуры) -> выберется v_color.
+        // Если stroke_intensity = 0.0 (черный штрих) -> выберется цвет цветного карандаша pencil_color.
+        vec3 final_color = mix(pencil_color, v_color, stroke_intensity);
         
         fragColor = vec4(final_color, 1.0);
     }

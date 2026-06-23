@@ -86,7 +86,7 @@ class DNAViewer(mglw.WindowConfig):
     window_size = (800, 600)
     
     # Включаем сглаживание (MSAA 4x) для красивых и ровных краев
-    samples = 4
+    samples = 8
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
@@ -95,7 +95,7 @@ class DNAViewer(mglw.WindowConfig):
         base_path = Path(__file__).resolve().parent
         vert_path = base_path / 'shader.vert'
         frag_path = base_path / 'shader.frag'
-        texture_path = base_path / 'pencil.png'
+        texture_path = base_path / 'pencil.jpg'
         
         # 1. Загружаем шейдерную программу
         self.program = self.load_program(
