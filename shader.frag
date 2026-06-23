@@ -7,37 +7,30 @@ in vec2 v_uv;
 // Итоговый цвет пикселя
 out vec4 fragColor;
 
-// 1. Функция генерации случайных чисел на основе позиции пикселя
-float rand(vec2 co) {
-    return fract(sin(dot(co.xy, vec2(12.9898, 78.233))) * 43758.5453);
-}
-
-// 2. Функция создания текстурного шума (карандашная зернистость)
-float pencil_noise(vec2 p) {
-    vec2 ip = floor(p);
-    vec2 fp = fract(p);
-    
-    // Плавное сглаживание штрихов (интерполяция)
-    vec2 u = fp * fp * (3.0 - 2.0 * fp);
-    
-    // Смешиваем случайные точки вокруг пикселя
-    float a = rand(ip);
-    float b = rand(ip + vec2(1.0, 0.0));
-    float c = rand(ip + vec2(0.0, 1.0));
-    float d = rand(ip + vec2(1.0, 1.0));
-    
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
+// Наша загруженная текстура из Python (слот 0)
+uniform sampler2D pencil_texture;
 
 void main() {
-    // Временная стандартная логика, пока мы не смешали шум с цветом
     float dist = abs(v_uv.y);
     vec3 outline_color = vec3(0.0, 0.0, 0.0);
     float outline_thickness = 0.75;
 
+    // Если мы на краю — рисуем четкую черную обводку
     if (dist > outline_thickness) {
         fragColor = vec4(outline_color, 1.0);
     } else {
-        fragColor = vec4(v_color, 1.0);
+        // 1. Привязываем текстуру к экрану через gl_FragCoord.
+        // Делим на 512.0, чтобы штрихи не были слишком мелкими.
+        vec2 screen_uv = gl_FragCoord.xy / 512.0;
+        
+        // 2. Читаем цвет из твоей текстуры штриховки (она черно-белая)
+        vec3 stroke = texture(pencil_texture, screen_uv).rgb;
+        
+        // 3. Твоя текстура имеет белый фон и черные линии.
+        // Чтобы наложить только линии, мы просто умножаем цвет ДНК на текстуру!
+        // Чем темнее линия штриха, тем сильнее она затемнит цвет под ней.
+        vec3 final_color = v_color * stroke;
+        
+        fragColor = vec4(final_color, 1.0);
     }
 }
