@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
+import moderngl as mgl
 import moderngl_window as mglw
 from pyrr import Matrix44
 
@@ -108,6 +109,12 @@ class DNAViewer(mglw.WindowConfig):
         # Настраиваем текстуру на бесконечный повтор во все стороны
         self.texture.repeat_x = True
         self.texture.repeat_y = True
+        
+        # --- МАГИЯ MIPMAPS НАЧИНАЕТСЯ ТУТ ---
+        # Генерируем уменьшенные копии текстуры для сглаживания вдалеке
+        self.texture.build_mipmaps()
+        # Включаем трилинейную фильтрацию (MIPMAP_LINEAR означает сглаживание между мип-уровнями)
+        self.texture.filter = (mgl.LINEAR_MIPMAP_LINEAR, mgl.LINEAR)
         
         # 3. Получаем координаты, цвета и UV из нашей геометрической функции
         vertices, colors, uvs = generate_dna_geometry()
