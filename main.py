@@ -174,17 +174,18 @@ class DNAViewer(mglw.WindowConfig):
         self.quad = geometry.quad_fs()
 
     def on_render(self, time: float, frame_time: float) -> None:
-        # Очищаем экран мягким светлым цветом
+        # --- ЭТАП 1: Рендерим сцену в наш скрытый Framebuffer (FBO) ---
+        self.fbo.use()
+        # Очищаем виртуальный экран мягким светлым цветом
         self.ctx.clear(0.9, 0.9, 0.85)
-        
-        # Включаем тест глубины
+        # Включаем тест глубины для правильного отображения 3D
         self.ctx.enable(self.ctx.DEPTH_TEST)
         
-        # 1. Матрица проекции (Perspective)
+        # Матрица проекции (Perspective)
         aspect_ratio = self.window_size[0] / self.window_size[1]
         proj = Matrix44.perspective_projection(60.0, aspect_ratio, 0.1, 100.0)
         
-        # 2. Матрица положения и вращения (ModelView)
+        # Матрица положения и вращения (ModelView)
         rotation = Matrix44.from_y_rotation(time)
         translation = Matrix44.from_translation([0.0, 0.0, -5.0])
         modelview = translation * rotation
@@ -193,11 +194,25 @@ class DNAViewer(mglw.WindowConfig):
         cast(Any, self.program['m_proj']).write(proj.astype('f4').tobytes())
         cast(Any, self.program['m_modelview']).write(modelview.astype('f4').tobytes())
         
-        # Активируем текстуру в нулевом слоте перед отрисовкой
+        # Активируем текстуру карандашной штриховки в нулевом слоте перед отрисовкой
         self.texture.use(location=0)
         
-        # 3. Команда отрисовки
+        # Команда отрисовки самой ДНК
         self.vao.render()
+        
+        # --- ЭТАП 2: Рендерим FBO на реальный экран с эффектом пикселизации ---
+        self.ctx.screen.use()
+        self.ctx.clear(1.0, 1.0, 1.0) # Очищаем реальный экран
+        self.ctx.disable(self.ctx.DEPTH_TEST) # Для плоского квада 3D-глубина не нужна
+        
+        # Активируем текстуру с нашей отрендеренной сценой в нулевом слоте
+        self.color_texture.use(location=0)
+        
+        # Указываем пост-шейдеру, что текстура экрана лежит в нулевом слоте
+        self.post_program['screen_texture'] = 0 
+        
+        # Рисуем полноэкранный квад, используя шейдеры пост-обработки
+        self.quad.render(self.post_program)
 
 if __name__ == '__main__':
     mglw.run_window_config(DNAViewer)
