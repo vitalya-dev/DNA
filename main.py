@@ -11,6 +11,28 @@ from numpy.typing import NDArray
 
 FloatArray = NDArray[np.float32]
 
+def generate_quad_geometry() -> tuple[FloatArray, FloatArray]:
+    # Координаты вершин для прямоугольника на весь экран (от -1 до 1)
+    vertices = [
+        -1.0,  1.0,  # Верхний левый
+        -1.0, -1.0,  # Нижний левый
+         1.0, -1.0,  # Нижний правый
+        -1.0,  1.0,  # Верхний левый
+         1.0, -1.0,  # Нижний правый
+         1.0,  1.0,  # Верхний правый
+    ]
+    
+    # Текстурные координаты для наложения картинки (от 0 до 1)
+    uvs = [
+        0.0, 1.0,
+        0.0, 0.0,
+        1.0, 0.0,
+        0.0, 1.0,
+        1.0, 0.0,
+        1.0, 1.0,
+    ]
+    
+    return np.array(vertices, dtype='f4'), np.array(uvs, dtype='f4')
 
 def generate_dna_geometry() -> tuple[FloatArray, FloatArray, FloatArray]:
     # Списки для хранения координат, цветов и UV-координат (для обводки)
