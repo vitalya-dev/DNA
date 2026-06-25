@@ -114,39 +114,32 @@ class DNAViewer(mglw.WindowConfig):
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         
-        # Определяем путь к папке, где находится текущий скрипт
+        # Определяем пути к файлам
         base_path = Path(__file__).resolve().parent
         vert_path = base_path / 'shader.vert'
         frag_path = base_path / 'shader.frag'
         texture_path = base_path / 'pencil.jpg'
+        post_vert_path = base_path / 'post.vert'
+        post_frag_path = base_path / 'post.frag'
         
-        # 1. Загружаем шейдерную программу
+        # --- 1. Настройка для основной 3D сцены (ДНК) ---
         self.program = self.load_program(
             vertex_shader=str(vert_path),
             fragment_shader=str(frag_path)
         )
         
-        # 2. Загружаем нашу карандашную текстуру штриховки
         self.texture = self.load_texture_2d(str(texture_path))
-        # Настраиваем текстуру на бесконечный повтор во все стороны
         self.texture.repeat_x = True
         self.texture.repeat_y = True
-        
-        # --- МАГИЯ MIPMAPS НАЧИНАЕТСЯ ТУТ ---
-        # Генерируем уменьшенные копии текстуры для сглаживания вдалеке
         self.texture.build_mipmaps()
-        # Включаем трилинейную фильтрацию (MIPMAP_LINEAR означает сглаживание между мип-уровнями)
         self.texture.filter = (mgl.LINEAR_MIPMAP_LINEAR, mgl.LINEAR)
         
-        # 3. Получаем координаты, цвета и UV из нашей геометрической функции
         vertices, colors, uvs = generate_dna_geometry()
         
-        # 4. Создаем VBO (загружаем данные в память видеокарты)
         self.vbo_vertices = self.ctx.buffer(vertices.tobytes())
         self.vbo_colors = self.ctx.buffer(colors.tobytes())
         self.vbo_uvs = self.ctx.buffer(uvs.tobytes())
         
-        # 5. Создаем VAO (связываем буферы с переменными в шейдерах)
         self.vao = self.ctx.vertex_array(
             self.program,
             [
@@ -155,6 +148,30 @@ class DNAViewer(mglw.WindowConfig):
                 (self.vbo_uvs, '2f', 'in_uv')
             ]
         )
+
+        # --- 2. Настройка для пост-обработки (Пикселизация) ---
+        self.post_program = self.load_program(
+            vertex_shader=str(post_vert_path),
+            fragment_shader=str(post_frag_path)
+        )
+        
+        # Устанавливаем параметры пикселизации
+        self.post_program['pixel_size'] = 6.0  # Чем больше, тем крупнее "пиксели"
+        self.post_program['resolution'] = self.window_size
+        
+        # Создаем текстуру и буфер глубины для виртуального экрана
+        self.color_texture = self.ctx.texture(self.window_size, 4)
+        self.depth_buffer = self.ctx.depth_renderbuffer(self.window_size)
+        
+        # Создаем сам Framebuffer (FBO)
+        self.fbo = self.ctx.framebuffer(
+            color_attachments=[self.color_texture],
+            depth_attachment=self.depth_buffer
+        )
+        
+        # Создаем геометрию экрана (квад)
+        from moderngl_window import geometry
+        self.quad = geometry.quad_fs()
 
     def on_render(self, time: float, frame_time: float) -> None:
         # Очищаем экран мягким светлым цветом
