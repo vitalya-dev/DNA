@@ -106,7 +106,7 @@ class DNAViewer(mglw.WindowConfig):
     # Указываем версию OpenGL (3.3 - стандартная и надежная версия)
     gl_version = (3, 3)
     title = "3D Модель ДНК"
-    window_size = (800, 600)
+    window_size = (640, 360)
     
     # Включаем сглаживание (MSAA 4x) для красивых и ровных краев
     samples = 8
@@ -156,7 +156,7 @@ class DNAViewer(mglw.WindowConfig):
         )
         
         # Устанавливаем параметры пикселизации
-        self.post_program['pixel_size'] = 6.0  # Чем больше, тем крупнее "пиксели"
+        self.post_program['pixel_size'] = 4.0  # Чем больше, тем крупнее "пиксели"
         self.post_program['resolution'] = self.window_size
         
         # Создаем текстуру и буфер глубины для виртуального экрана
@@ -202,7 +202,8 @@ class DNAViewer(mglw.WindowConfig):
         
         # --- ЭТАП 2: Рендерим FBO на реальный экран с эффектом пикселизации ---
         self.ctx.screen.use()
-        self.ctx.clear(1.0, 1.0, 1.0) # Очищаем реальный экран
+        # Очищаем реальный экран тем же цветом, чтобы скрыть белые рамки по краям
+        self.ctx.clear(0.9, 0.9, 0.85) 
         self.ctx.disable(self.ctx.DEPTH_TEST) # Для плоского квада 3D-глубина не нужна
         
         # Активируем текстуру с нашей отрендеренной сценой в нулевом слоте
